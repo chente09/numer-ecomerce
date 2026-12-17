@@ -46,12 +46,6 @@ export class LayoutComponent implements OnInit, OnDestroy {
   // con nombres casi idénticos.
   adminMenuGroups = [
     {
-      label: null, // Dashboard queda suelto, es el punto de entrada, no un grupo
-      items: [
-        { title: 'Dashboard', icon: 'dashboard', path: '/admin/dashboard' },
-      ]
-    },
-    {
       label: 'Ventas',
       icon: 'shopping-cart',
       items: [
