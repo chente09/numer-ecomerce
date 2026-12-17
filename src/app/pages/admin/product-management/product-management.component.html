@@ -55,7 +55,7 @@
     </nz-card>
 
     <!-- Mensaje de sin datos - independiente del estado de carga -->
-    <nz-empty *ngIf="products?.length === 0" nzNotFoundContent="No hay productos disponibles"
+    <nz-empty *ngIf="products?.length === 0 && !loading" nzNotFoundContent="No hay productos disponibles"
         [nzNotFoundFooter]="emptyButton">
     </nz-empty>
     <ng-template #emptyButton>

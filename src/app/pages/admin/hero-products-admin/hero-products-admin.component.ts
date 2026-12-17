@@ -524,8 +524,8 @@ private loadModelImagesAsync(): void {
 
   // 🆕 OBTENER MODELOS SIN IMAGEN ASIGNADA
   getModelsWithoutImage(): string[] {
-    const modelsWithImage = new Set(this.modelImages.map(img => img.modelName));
-    return this.availableModels.filter(model => !modelsWithImage.has(model));
+    const modelsWithImage = new Set(this.modelImages.map(img => img.modelName.trim().toLowerCase()));
+    return this.availableModels.filter(model => !modelsWithImage.has(model.trim().toLowerCase()));
   }
 
   // 🆕 OBTENER PRODUCTOS ASOCIADOS A UN MODELO
@@ -541,9 +541,10 @@ private loadModelImagesAsync(): void {
 
   // 🆕 OBTENER ESTADÍSTICAS DE MODELOS
   getModelStats() {
-    const modelsWithImage = this.modelImages.length;
-    const modelsWithoutImage = this.getModelsWithoutImage().length;
     const totalAvailableModels = this.availableModels.length;
+    const modelsWithoutImage = this.getModelsWithoutImage().length;
+    // Only models that match a product count, so the numbers always add up
+    const modelsWithImage = totalAvailableModels - modelsWithoutImage;
 
     return {
       total: totalAvailableModels,

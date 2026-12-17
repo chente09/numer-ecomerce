@@ -104,7 +104,7 @@ export class ProductManagementComponent implements OnInit, OnDestroy {
   categories: Category[] = [];
   allColors: Color[] = [];
   allSizes: Size[] = [];
-  loading = false;
+  loading = true; // true until the first load ends, so the empty state does not flash
   formModalVisible = false;
   /** The product whose row is unfolded (one at a time). */
   expandedId: string | null = null;

@@ -104,13 +104,25 @@ export class UserRolesManagementComponent implements OnInit, OnDestroy {
   }
 
   toggleAdminRole(user: UserProfile): void {
-    const newRoles = new Set(user.roles);
-    if (newRoles.has('admin')) {
-      newRoles.delete('admin');
-    } else {
-      newRoles.add('admin');
-    }
-    this.updateUserRoles(user.uid, Array.from(newRoles));
+    const removing = user.roles.includes('admin');
+    this.modal.confirm({
+      nzTitle: removing ? '¿Quitar permisos de administrador?' : '¿Dar permisos de administrador?',
+      nzContent: removing
+        ? 'Este usuario perderá el acceso al panel de administración.'
+        : 'Este usuario podrá ver y modificar pedidos, productos, usuarios y todo el panel.',
+      nzOkText: removing ? 'Quitar Admin' : 'Hacer Admin',
+      nzOkDanger: true,
+      nzCancelText: 'Cancelar',
+      nzOnOk: () => {
+        const newRoles = new Set(user.roles);
+        if (removing) {
+          newRoles.delete('admin');
+        } else {
+          newRoles.add('admin');
+        }
+        this.updateUserRoles(user.uid, Array.from(newRoles));
+      }
+    });
   }
 
   private updateUserRoles(uid: string, newRoles: string[]): void {

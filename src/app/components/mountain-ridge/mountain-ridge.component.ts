@@ -165,6 +165,8 @@ export class MountainRidgeComponent implements AfterViewInit, OnDestroy {
     const isEditable = target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA'
       || target?.isContentEditable;
     if (isEditable) return;
+    // Keep browser shortcuts such as Ctrl+R (reload) working
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
 
     switch(event.key.toLowerCase()) {
       case 'r':

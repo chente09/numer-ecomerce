@@ -61,7 +61,7 @@ export class AdminSalesComponent implements OnInit {
     this.range = buildRange(this.preset, Date.now(), this.customFrom, this.customTo);
     this.summary = summarize(this.orders, this.range);
     this.previous = summarize(this.orders, previousRange(this.range));
-    this.maxDayRevenue = Math.max(0, ...this.summary.byDay.map(d => d.revenue));
+    this.maxDayRevenue = this.summary.byDay.reduce((max, d) => Math.max(max, d.revenue), 0);
     this.cdr.markForCheck();
   }
 

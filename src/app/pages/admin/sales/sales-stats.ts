@@ -69,6 +69,7 @@ export function startOfDay(ms: number): number {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_RANGE_DAYS = 366;
 
 export function buildRange(preset: 'today' | '7d' | '30d' | 'month' | 'custom', now: number,
   customFrom?: string, customTo?: string): DateRange {
@@ -85,7 +86,9 @@ export function buildRange(preset: 'today' | '7d' | '30d' | 'month' | 'custom', 
     default: {
       const from = customFrom ? Date.parse(customFrom + 'T00:00:00Z') - ECUADOR_OFFSET_MS : today - 6 * DAY_MS;
       const to = customTo ? Date.parse(customTo + 'T00:00:00Z') - ECUADOR_OFFSET_MS + DAY_MS : today + DAY_MS;
-      return to > from ? { from, to } : { from: today - 6 * DAY_MS, to: today + DAY_MS };
+      if (!(to > from)) return { from: today - 6 * DAY_MS, to: today + DAY_MS };
+      // A half-typed year (0002...) would otherwise build a range of hundreds of thousands of days
+      return { from: Math.max(from, to - MAX_RANGE_DAYS * DAY_MS), to };
     }
   }
 }
