@@ -154,12 +154,18 @@
         <!-- Estado Vacío -->
         <div *ngIf="!loading && !hasError && filteredRaces.length === 0" class="empty-state">
             <span nz-icon nzType="calendar" nzTheme="outline" class="empty-icon"></span>
-            <h3>No se encontraron eventos</h3>
-            <p>Intenta con otros términos de búsqueda o vuelve más tarde</p>
-            <button nz-button nzType="primary" nzSize="large" (click)="searchControl.setValue(null)">
-                <span nz-icon nzType="reload" nzTheme="outline"></span>
-                Limpiar Búsqueda
-            </button>
+            <ng-container *ngIf="searchControl.value || allRaces.length > 0; else noEvents">
+                <h3>No se encontraron eventos</h3>
+                <p>Intenta con otros términos de búsqueda o vuelve más tarde</p>
+                <button nz-button nzType="primary" nzSize="large" (click)="searchControl.setValue(null)">
+                    <span nz-icon nzType="reload" nzTheme="outline"></span>
+                    Limpiar Búsqueda
+                </button>
+            </ng-container>
+            <ng-template #noEvents>
+                <h3>No hay eventos programados</h3>
+                <p>Vuelve pronto, publicaremos nuevas fechas.</p>
+            </ng-template>
         </div>
     </div>
 

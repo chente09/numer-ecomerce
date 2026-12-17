@@ -74,9 +74,9 @@
         </nz-table>
     </div>
 
-    <nz-modal [(nzVisible)]="modalVisible" [nzTitle]="isEditMode ? 'Editar Evento' : 'Nueva Evento'"
+    <nz-modal [(nzVisible)]="modalVisible" [nzTitle]="isEditMode ? 'Editar Evento' : 'Nuevo Evento'"
         [nzOkLoading]="saving" (nzOnCancel)="closeModal()" (nzOnOk)="handleSubmit()" [nzWidth]="modalWidth" nzCentered
-        nzOkText="Guardar Cambios" nzCancelText="Cancelar" [nzOkDisabled]="!raceForm.valid || saving">
+        [nzOkText]="isEditMode ? 'Guardar Cambios' : 'Crear Evento'" nzCancelText="Cancelar" [nzOkDisabled]="!raceForm.valid || saving">
 
         <ng-container *nzModalContent>
             <form [formGroup]="raceForm" nz-form nzLayout="vertical">
