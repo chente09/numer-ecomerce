@@ -4,7 +4,10 @@ import {
   updateDoc, deleteDoc, query, orderBy, where, writeBatch, serverTimestamp,
   getDocs,
   limit,
-  setDoc
+  setDoc,
+  arrayUnion,
+  arrayRemove,
+  increment
 } from '@angular/fire/firestore';
 import { Storage, ref, uploadBytes, getDownloadURL, deleteObject } from '@angular/fire/storage';
 import { Observable, BehaviorSubject, from, of, throwError } from 'rxjs';
@@ -74,16 +77,19 @@ export class InstagramService {
   private loadingSubject$ = new BehaviorSubject<boolean>(false);
   private errorSubject$ = new BehaviorSubject<string | null>(null);
 
+  private listenerStarted = false;
+
   constructor(
     private usersService: UsersService
-  ) {
-    this.initializeRealtimeListener();
-  }
+  ) { }
 
 
   // ==================== LISTENERS EN TIEMPO REAL ====================
 
+  /** Started on first use: the public feed and the admin read once, so nothing needs the live stream until asked */
   private initializeRealtimeListener(): void {
+    if (this.listenerStarted) return;
+    this.listenerStarted = true;
     const postsRef = collection(this.firestore, this.collectionName);
     const postsQuery = query(
       postsRef,
@@ -107,6 +113,7 @@ export class InstagramService {
   // ==================== MÉTODOS PÚBLICOS OBSERVABLES ====================
 
   getPosts(): Observable<InstagramPost[]> {
+    this.initializeRealtimeListener();
     return this.postsSubject$.asObservable();
   }
 
@@ -291,17 +298,13 @@ export class InstagramService {
         approved: true // Por defecto aprobado, puedes cambiar esto
       };
 
-      // Obtener post actual
-      const post = await this.getPostById(postId);
-      if (!post) throw new Error('Post no encontrado');
+      // Atomic append: two people commenting at the same time never overwrite each other
+      const docRef = doc(this.firestore, this.collectionName, postId);
+      await updateDoc(docRef, {
+        comments: arrayUnion(newComment),
+        updatedAt: new Date()
+      });
 
-      // Agregar comentario al array existente
-      const updatedComments = [...post.comments, newComment];
-
-      // Actualizar el post con los nuevos comentarios
-      await this.updatePost(postId, { comments: updatedComments });
-
-      console.log('✅ Comentario agregado:', commentId);
       return commentId;
 
     } catch (error: any) {
@@ -611,16 +614,10 @@ getPostsStats(): Observable<{
 
       getDocs(q)
         .then(snapshot => {
-          console.log('📸 Documents found:', snapshot.size);
+          const posts = snapshot.docs.map(doc =>
+            this.convertToInstagramPost({ ...doc.data(), id: doc.id })
+          );
 
-          const posts = snapshot.docs.map(doc => {
-            const data = doc.data();
-            console.log('📸 Document data:', doc.id, data);
-
-            return this.convertToInstagramPost({ ...data, id: doc.id });
-          });
-
-          console.log('📸 Converted posts:', posts.length);
           observer.next(posts);
           observer.complete();
         })
@@ -680,25 +677,14 @@ getPostsStats(): Observable<{
       if (!post) throw new Error('Post no encontrado');
 
       const userId = user.uid;
-      const likedBy = post.likedBy || [];
-      const hasLiked = likedBy.includes(userId);
+      const hasLiked = (post.likedBy || []).includes(userId);
 
-      let updatedLikedBy: string[];
-      let newLikesCount: number;
-
-      if (hasLiked) {
-        // Remover like
-        updatedLikedBy = likedBy.filter(id => id !== userId);
-        newLikesCount = Math.max(0, post.likesCount - 1);
-      } else {
-        // Agregar like
-        updatedLikedBy = [...likedBy, userId];
-        newLikesCount = post.likesCount + 1;
-      }
-
-      await this.updatePost(postId, {
-        likedBy: updatedLikedBy,
-        likesCount: newLikesCount
+      // Atomic like/unlike: the counter and the list change in one write on the server
+      const docRef = doc(this.firestore, this.collectionName, postId);
+      await updateDoc(docRef, {
+        likedBy: hasLiked ? arrayRemove(userId) : arrayUnion(userId),
+        likesCount: increment(hasLiked ? -1 : 1),
+        updatedAt: new Date()
       });
 
       console.log(`✅ Like ${hasLiked ? 'removido' : 'agregado'} por usuario ${userId}`);

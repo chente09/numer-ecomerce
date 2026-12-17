@@ -125,7 +125,7 @@ export class ReviewService {
       // Datos para Firestore con información del usuario
       const reviewData: any = {
         ...review,
-        approved: true, // Por defecto las reseñas requieren aprobación
+        approved: false, // New reviews start pending; an admin approves them (also enforced by the Firestore rules)
         createdAt: new Date(),
         // ✅ Usar avatar base64 como fallback
         avatarUrl: avatarUrl || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzIiIGZpbGw9IiNmMGYwZjAiLz4KPGNpcmNsZSBjeD0iMzIiIGN5PSIyNCIgcj0iMTAiIGZpbGw9IiM5OTk5OTkiLz4KPHBhdGggZD0iTTE2IDUyYzAtOC44IDcuMi0xNiAxNi0xNnMxNiA3LjIgMTYgMTYiIGZpbGw9IiM5OTk5OTkiLz4KPC9zdmc+',

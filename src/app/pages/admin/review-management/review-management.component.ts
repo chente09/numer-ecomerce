@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { NzAvatarModule } from 'ng-zorro-antd/avatar';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule } from 'ng-zorro-antd/modal';
@@ -40,8 +41,10 @@ import { InstagramAdminComponent } from "../instagram-admin/instagram-admin.comp
   templateUrl: './review-management.component.html',
   styleUrl: './review-management.component.css'
 })
-export class ReviewManagementComponent implements OnInit {
+export class ReviewManagementComponent implements OnInit, OnDestroy {
 
+  /** getAllReviews() is a live stream: keep one subscription instead of stacking a new one per reload */
+  private reviewsSub?: Subscription;
   reviews: Review[] = [];
   loading = true;
 
@@ -58,6 +61,10 @@ export class ReviewManagementComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadReviews();
+  }
+
+  ngOnDestroy(): void {
+    this.reviewsSub?.unsubscribe();
   }
 
   // Método para manejar errores de carga de avatar
@@ -78,7 +85,8 @@ export class ReviewManagementComponent implements OnInit {
   
   loadReviews(): void {
     this.loading = true;
-    this.reviewService.getAllReviews().subscribe({
+    this.reviewsSub?.unsubscribe();
+    this.reviewsSub = this.reviewService.getAllReviews().subscribe({
       next: (data) => {
         this.reviews = data;
         this.loading = false;
