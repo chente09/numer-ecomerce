@@ -7,7 +7,8 @@ import {
   setDoc,
   arrayUnion,
   arrayRemove,
-  increment
+  increment,
+  runTransaction
 } from '@angular/fire/firestore';
 import { Storage, ref, uploadBytes, getDownloadURL, deleteObject } from '@angular/fire/storage';
 import { Observable, BehaviorSubject, from, of, throwError } from 'rxjs';
@@ -263,13 +264,7 @@ export class InstagramService {
       const docSnap = await getDoc(docRef);
 
       if (docSnap.exists()) {
-        const data = docSnap.data();
-        return {
-          id: docSnap.id,
-          ...data,
-          createdAt: data['createdAt']?.toDate() || new Date(),
-          updatedAt: data['updatedAt']?.toDate() || new Date()
-        } as InstagramPost;
+        return this.convertToInstagramPost({ ...docSnap.data(), id: docSnap.id });
       }
 
       return null;
@@ -649,11 +644,19 @@ getPostsStats(): Observable<{
       id: data.id || '',
       imageUrl: data.imageUrl || '',
       caption: data.caption || '',
-      likesCount: data.likesCount || data.likes || 0,
+      // A real 0 is valid; only a missing/NaN counter falls back to the legacy `likes` field
+      likesCount: Number.isFinite(data.likesCount) ? data.likesCount
+        : (Number.isFinite(data.likes) ? data.likes : 0),
       liked: data.liked || false,
       username: data.username || 'numer.ec',
       userAvatar: data.userAvatar || '',
-      comments: data.comments || [],
+      // Firestore returns comment timestamps as Timestamp objects; the templates need real Dates
+      comments: (data.comments || []).map((c: any) => ({
+        ...c,
+        timestamp: typeof c.timestamp?.toDate === 'function'
+          ? c.timestamp.toDate()
+          : (c.timestamp ? new Date(c.timestamp) : new Date())
+      })),
       hashtags: data.hashtags || [],
       isActive: data.isActive !== false,
       priority: data.priority || 999,
@@ -673,21 +676,24 @@ getPostsStats(): Observable<{
     }
 
     try {
-      const post = await this.getPostById(postId);
-      if (!post) throw new Error('Post no encontrado');
-
       const userId = user.uid;
-      const hasLiked = (post.likedBy || []).includes(userId);
-
-      // Atomic like/unlike: the counter and the list change in one write on the server
       const docRef = doc(this.firestore, this.collectionName, postId);
-      await updateDoc(docRef, {
-        likedBy: hasLiked ? arrayRemove(userId) : arrayUnion(userId),
-        likesCount: increment(hasLiked ? -1 : 1),
-        updatedAt: new Date()
-      });
 
-      console.log(`✅ Like ${hasLiked ? 'removido' : 'agregado'} por usuario ${userId}`);
+      // A transaction reads the current server state and writes in one step, so a quick
+      // like -> unlike never decides from stale data and the counter cannot drift
+      await runTransaction(this.firestore, async (tx) => {
+        const snap = await tx.get(docRef);
+        if (!snap.exists()) throw new Error('Post no encontrado');
+
+        const likedBy: string[] = snap.data()['likedBy'] || [];
+        const hasLiked = likedBy.includes(userId);
+
+        tx.update(docRef, {
+          likedBy: hasLiked ? arrayRemove(userId) : arrayUnion(userId),
+          likesCount: increment(hasLiked ? -1 : 1),
+          updatedAt: new Date()
+        });
+      });
 
     } catch (error: any) {
       console.error('💥 Error en toggleLikeAuthenticated:', error);
